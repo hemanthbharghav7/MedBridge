@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+
+  --color-navy-950: #060D1A;
+  --color-navy-900: #0A1628;
+  --color-navy-800: #13233E;
+  --color-navy-700: #1E3456;
+
+  --color-teal-900: #114B46;
+  --color-teal-800: #115E59;
+  --color-teal-700: #0F766E;
+  --color-teal-600: #0D9488;
+  --color-teal-500: #14B8A6;
+
+  --color-mint-50: #ECFDF5;
+  --color-mint-100: #D1FAE5;
+  --color-mint-200: #A7F3D0;
+  --color-mint-300: #6EE7B7;
+
+  --color-slate-surface: #F4F6F8;
+  --color-slate-warm: #F6F7F5;
+  --color-slate-border: #E2E8F0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #0A1628;
+    background-color: #FFFFFF;
+  }
+
+  h1, h2 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.02em;
+  }
+
+  h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Signature arched showcase shape inspired by the editorial layout reference */
+.hero-arch-frame {
+  border-top-left-radius: 50% 80px;
+  border-top-right-radius: 50% 80px;
+}
+
+@media (min-width: 768px) {
+  .hero-arch-frame {
+    border-top-left-radius: 50% 130px;
+    border-top-right-radius: 50% 130px;
+  }
+}
+
+/* Subtle enterprise animations */
+@keyframes pulseSlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulseSlow 4s ease-in-out infinite;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 6 10;
+  animation: dashFlow 2.6s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow,
+  .animate-dash-flow,
+  .animate-float-gentle {
+    animation: none;
+  }
+}
