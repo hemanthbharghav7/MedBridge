@@ -64,20 +64,22 @@ export function signAuthToken(user, rememberMe = false) {
  * authenticate seamlessly alongside Bearer token clients.
  */
 export function setAuthCookie(res, token, rememberMe = false) {
+  const isProd = process.env.NODE_ENV === 'production';
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/',
     maxAge: (rememberMe ? 30 : 7) * 24 * 60 * 60 * 1000,
   });
 }
 
 export function clearAuthCookie(res) {
+  const isProd = process.env.NODE_ENV === 'production';
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/',
   });
 }
