@@ -7,6 +7,7 @@ import mysql from 'mysql2/promise';
  */
 const dbHost = process.env.DB_HOST || 'localhost';
 const isLocalDb = dbHost === 'localhost' || dbHost === '127.0.0.1';
+const useSsl = process.env.DB_SSL === 'true' || (!isLocalDb && process.env.DB_SSL !== 'false');
 
 const pool = mysql.createPool({
   host: dbHost,
@@ -14,6 +15,7 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD ?? '',
   database: process.env.DB_NAME || 'medbridge',
+  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   allowPublicKeyRetrieval:
     process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' ||
     (isLocalDb && process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== 'false'),
