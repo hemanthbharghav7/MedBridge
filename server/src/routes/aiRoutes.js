@@ -1,6 +1,6 @@
 import express from 'express';
 import pool from '../config/db.js';
-import { asyncHandler } from '../middleware/errorHandler.js';
+import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { authenticate, requireFacilityScope, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
