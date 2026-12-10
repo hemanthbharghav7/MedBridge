@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+
+process.env.JWT_SECRET ||= 'medbridge-ci-test-secret-key-2026';
+
 import { formatMedicineCode, normalizeMedicineName } from '../server/src/utils/medicineHelper.js';
 import { signAuthToken } from '../server/src/middleware/auth.js';
 import { AppError } from '../server/src/middleware/errorHandler.js';
@@ -14,10 +17,11 @@ test('medicineHelper formats shared cross-facility codes and normalizes names', 
 });
 
 test('AppError preserves HTTP status code and machine-readable error code', () => {
-  const err = new AppError(422, 'CUSTOM_ERR', 'Validation failed');
+  const err = new AppError(422, 'CUSTOM_ERR', 'Validation failed', { field: 'quantity' });
   assert.equal(err.statusCode, 422);
   assert.equal(err.code, 'CUSTOM_ERR');
   assert.equal(err.message, 'Validation failed');
+  assert.deepEqual(err.details, { field: 'quantity' });
 });
 
 test('Express API enforces security headers, auth, role isolation, and input validation', async () => {
@@ -42,11 +46,22 @@ test('Express API enforces security headers, auth, role isolation, and input val
     assert.equal(notFoundJson.ok, false);
     assert.equal(notFoundJson.code, 'NOT_FOUND');
 
-    // 3. Unauthenticated requests are rejected with 401
-    for (const protectedPath of ['/api/inventory', '/api/transfers', '/api/settings', '/api/admin/overview']) {
+    // 3. Unauthenticated & invalid-token requests are rejected with 401
+    for (const protectedPath of [
+      '/api/inventory',
+      '/api/transfers',
+      '/api/notifications',
+      '/api/settings',
+      '/api/admin/overview',
+    ]) {
       const res = await fetch(`${baseUrl}${protectedPath}`);
       assert.equal(res.status, 401, `${protectedPath} should require auth`);
     }
+
+    const badJwtRes = await fetch(`${baseUrl}/api/inventory`, {
+      headers: { Authorization: 'Bearer invalid.jwt.token' },
+    });
+    assert.equal(badJwtRes.status, 401);
 
     // 4. Cross-role isolation (403 Forbidden)
     const managerToken = signAuthToken({
@@ -74,7 +89,13 @@ test('Express API enforces security headers, auth, role isolation, and input val
     });
     assert.equal(adminOnFacility.status, 403);
 
-    // 5. Input validation rejects malformed payloads cleanly (400)
+    // 5. Cross-facility spoofing is blocked (403 FACILITY_MISMATCH)
+    const spoofRes = await fetch(`${baseUrl}/api/inventory?facilityId=999`, {
+      headers: { Authorization: `Bearer ${managerToken}` },
+    });
+    assert.equal(spoofRes.status, 403);
+
+    // 6. Input validation rejects malformed payloads cleanly (400)
     const badBulk = await fetch(`${baseUrl}/api/inventory/stock/bulk-add`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${managerToken}`, 'Content-Type': 'application/json' },
@@ -88,6 +109,11 @@ test('Express API enforces security headers, auth, role isolation, and input val
       body: JSON.stringify({ question: '' }),
     });
     assert.equal(badAsk.status, 400);
+
+    const badAdminCentre = await fetch(`${baseUrl}/api/admin/centres/abc`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(badAdminCentre.status, 400);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await pool.end();
